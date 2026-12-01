@@ -169,5 +169,18 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 
 EXPOSE 7000
 
+# Install Intel iGPU compute runtime (OpenCL + Level Zero) & Optimum-Intel on Debian Trixie
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    wget ca-certificates ocl-icd-libopencl1 libze1 \
+    && mkdir -p /tmp/intel-gpu && cd /tmp/intel-gpu \
+    && wget -q https://github.com/intel/intel-graphics-compiler/releases/download/v2.43.9/intel-igc-core-2_2.43.9+21159_amd64.deb \
+    && wget -q https://github.com/intel/intel-graphics-compiler/releases/download/v2.43.9/intel-igc-opencl-2_2.43.9+21159_amd64.deb \
+    && wget -q https://github.com/intel/compute-runtime/releases/download/26.44.40734.8/intel-gmmlib_22.10.2_amd64.deb \
+    && wget -q https://github.com/intel/compute-runtime/releases/download/26.44.40734.8/intel-opencl-icd_26.44.40734.8-0_amd64.deb \
+    && wget -q https://github.com/intel/compute-runtime/releases/download/26.44.40734.8/libze-intel-gpu1_26.44.40734.8-0_amd64.deb \
+    && dpkg -i *.deb || apt-get install -f -y --no-install-recommends \
+    && cd /app && rm -rf /tmp/intel-gpu /var/lib/apt/lists/* \
+    && pip install --no-cache-dir --upgrade optimum-intel transformers accelerate
+
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "7000"]
